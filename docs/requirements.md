@@ -176,6 +176,9 @@ scheduling policies.
 
 ## Future enhancements
 
-Possible additions include check-in, suggestions across resources, resource archiving, utilisation analytics and an advanced administrator dashboard.
+- Allow labs to configure shorter booking intervals, such as 15 or 30 minutes.
+- Send email confirmations, reminders and cancellation notices.
+- Introduce check-in and a grace period for missed reservations. Release unused time after a no-show and notify waitlisted members.
+- Paginate the administrator reservation list.
 
-Other possibilities include waitlists, no-show automation, email or in-app notifications, hardware monitoring, multiple organisations, recurring bookings and resource-specific operating schedules.
+Other possibilities include suggestions across resources, resource archiving, utilisation analytics, hardware monitoring, recurring bookings, multiple organisations and resource-specific operating schedules.

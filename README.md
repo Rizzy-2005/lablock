@@ -1,6 +1,8 @@
 # LabLock
 
-**[Open the live application](https://lablock.onrender.com/)** · [Screenshot gallery](docs/screenshots/README.md) · [Run locally](#run-locally) · [AI-assisted development](#ai-assisted-development)
+## [Try LabLock live on Render](https://lablock.onrender.com/)
+
+[Sign in](https://lablock.onrender.com/login) · [Create a member account](https://lablock.onrender.com/register) · [Screenshot gallery](docs/screenshots/README.md) · [Run locally](#run-locally)
 
 LabLock is a reservation system for shared GPU workstations and lab equipment. In our college research lab, finding a few consecutive hours on a GPU often meant asking around to see when someone’s experiment would finish. I built LabLock so we could see available hours, book them and give unused time back.
 
@@ -11,16 +13,20 @@ LabLock is a reservation system for shared GPU workstations and lab equipment. I
 
 Bookings last **1–5 hours** and can start today or on any of the next six days. Overnight bookings are allowed. Daily maintenance blocks 08:00–10:00 IST.
 
-## Try a booking
+## Try a booking on the live site
 
-[![LabLock home page and entry point for member registration](docs/screenshots/lablock.webp)](https://lablock.onrender.com/)
+For the assessment, use the student or administrator login from the separate demo access sheet. The student account can book equipment. The administrator account opens **Manage resources** and **All reservations**.
 
-1. Select **Get started** and register a member account using sample data.
+1. [Sign in as a member](https://lablock.onrender.com/login) or [register](https://lablock.onrender.com/register) with sample data. No local setup is needed.
 2. Open **Resources**, choose an operational workstation and select **Tomorrow**.
-3. Choose a duration, select **Find next available slot** and confirm the booking.
-4. Open **My reservations** and cancel your upcoming booking to free the slot.
+3. Choose a duration, select **Find next available slot** and check the end time before confirming.
+4. Open **My reservations** and cancel your test booking so someone else can use the slot.
 
-[See the booking form and hourly schedule](docs/screenshots/README.md).
+[![Three consecutive hours selected on CAD Workstation 01 with a reservation summary](docs/screenshots/booking-summary.png)](https://lablock.onrender.com/)
+
+The highlighted hours run from 13:00 to 16:00 IST. The summary on the right shows the full booking before confirmation.
+
+[View the member and administrator screenshot walkthrough](docs/screenshots/README.md) · [Read about AI-assisted development](#ai-assisted-development)
 
 ## Technology and architecture
 
@@ -116,4 +122,13 @@ For production, set `NODE_ENV=production`, `MONGODB_URI` and `SESSION_SECRET` on
 
 ## Known limitations
 
-LabLock tracks reservations without monitoring GPU processes or actual utilisation. Another member can take a displayed slot before confirmation. The administrator reservation list has no pagination.
+- Bookings start on the hour and use fixed one-hour slots. A 30-minute booking or a 10:30 start is unavailable. Back-to-back bookings are allowed.
+- LabLock records reserved time. It cannot tell whether someone arrived or used the GPU, so a no-show can leave a workstation reserved but idle.
+- Availability can change before confirmation. Administrators also see all matching reservations on one page.
+
+## Future work
+
+- Let labs choose shorter slots, such as 15 or 30 minutes, for equipment used in brief sessions.
+- Email members when bookings are confirmed, changed or cancelled, and send reminders before the start time.
+- Add check-in with a grace period. If a member misses it, automatically release the unused time and notify the next person on a waitlist.
+- Add pagination to the administrator reservation list as booking history grows.
