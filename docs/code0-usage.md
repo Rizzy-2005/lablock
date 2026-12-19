@@ -103,18 +103,60 @@ be recorded after testing.
 
 Initial foundation commit: a6872c0
 
-## Activity 3
+## Activity 3 — Authentication and session management review
 
-- **Date**
-- **Development objective**
-- **Problem or context**
-- **Prompt or action**
-- **Code0 findings**
-- **Suggestions accepted**
-- **Suggestions rejected and reasoning**
-- **Independent verification**
-- **Final outcome**
-- **Related commit or evidence**
+### Objective
+
+Review the authentication implementation to identify correctness
+issues, security concerns and missing test scenarios before
+extending the application.
+
+### Code0 assistance
+
+I used Code0 to trace the authentication workflow across the
+React frontend, Express middleware, authentication controllers
+and MongoDB session storage.
+
+The review covered registration, login, session restoration,
+role-based authorisation, logout and production cookie behaviour.
+
+### Key findings
+
+- The configured eight-hour session expiration could be extended
+  on the server through session activity, including periodic
+  authentication checks.
+- Account creation could succeed even if automatic sign-in
+  subsequently failed, resulting in misleading feedback.
+- Production cookie behaviour required independent verification.
+- Additional authentication failure scenarios could be tested.
+
+### Independent review
+
+I reviewed the distinction between cookie expiration, idle
+timeout and absolute session expiration.
+
+I also considered the registration failure scenario where
+a user record is successfully created but session persistence
+fails. Retrying registration in this situation would result
+in a duplicate email error.
+
+### Decisions
+
+- Enforce an absolute eight-hour session lifetime on the server.
+- Introduce explicit recovery handling when registration
+  succeeds but automatic sign-in fails.
+- Retain the existing session-based authentication architecture.
+- Preserve the existing duplicate email response for usability,
+  acknowledging the account enumeration trade-off.
+- Add targeted automated tests for the identified failure cases.
+
+### Outcome
+
+Implementation and runtime verification are in progress.
+
+### Related evidence
+
+To be updated after implementation and testing.
 
 ## Activity 4
 
