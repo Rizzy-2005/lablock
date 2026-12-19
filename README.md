@@ -2,9 +2,20 @@
 
 **Live deployment on Render** · [https://lablock.onrender.com/](https://lablock.onrender.com/)
 
-[Sign in](https://lablock.onrender.com/login) · [Create a member account](https://lablock.onrender.com/register) · [Screenshots](docs/screenshots/README.md) · [AI-assisted development](#ai-assisted-development) · [Run locally](#run-locally)
+[Sign in](https://lablock.onrender.com/login) · [Create a member account](https://lablock.onrender.com/register) · [Screenshots](#screenshots) · [AI-assisted development](#ai-assisted-development) · [Run locally](#run-locally)
 
 LabLock helps students and researchers reserve shared GPU workstations and lab equipment. In our college research lab, finding a few consecutive hours on a GPU often meant asking around to see when someone’s experiment would finish. I built LabLock so we could check availability, book time and give unused hours back.
+
+## Demo accounts
+
+[Sign in to the live demo](https://lablock.onrender.com/login) with either account. No local setup is required.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Student (member) | student@gmail.com | `student@123456` |
+| Administrator | admin@gmail.com | `admin@123456` |
+
+These accounts are shared. Use sample data, cancel only your own test bookings and sign out when finished.
 
 ## Features and functionality
 
@@ -44,18 +55,21 @@ MongoDB prevents overlapping bookings for both equipment and members. Booking an
 
 [Architecture and data model](docs/architecture.md) · [Booking rules](docs/requirements.md#booking-rules) · [REST API](docs/api.md)
 
-## Try a booking on the live site
+## Screenshots
 
-1. [Register a member account](https://lablock.onrender.com/register) with sample data or [sign in](https://lablock.onrender.com/login) as a student. No local setup is needed.
-2. Open **Resources**, choose an operational workstation and select **Tomorrow**.
-3. Choose a duration, select **Find next available slot** and check the end time before confirming. Daily maintenance blocks 08:00–10:00 IST.
-4. Open **My reservations** and cancel your test booking so someone else can use the slot.
+### Member booking
 
-[![Three consecutive hours selected on CAD Workstation 01 with a reservation summary](docs/screenshots/booking-summary.png)](https://lablock.onrender.com/)
+The member has selected three consecutive hours on CAD Workstation 01. The summary shows the booking runs from 13:00 to 16:00 IST. The daily maintenance window blocks 08:00?10:00 IST.
 
-The highlighted hours run from 13:00 to 16:00 IST. The summary on the right shows the full booking before confirmation.
+![Hourly grid with three selected slots and a booking summary](docs/screenshots/booking-summary.png)
 
-[View the screenshot gallery](docs/screenshots/README.md) to see both roles. For a live administrator walkthrough, use the separately shared assessment login to open **Manage resources** and **All reservations**.
+### Administrator resource management
+
+Administrators can see which resources are operational, edit equipment details and restore resources after maintenance.
+
+![Resource list with locations, operational status and maintenance controls](docs/screenshots/manage-resources.png)
+
+[View all nine screenshots](docs/screenshots/README.md), including the member dashboard, overnight bookings and early release.
 
 ## AI-assisted development
 
