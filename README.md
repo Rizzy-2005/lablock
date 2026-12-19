@@ -4,7 +4,7 @@
 
 LabLock is a planned shared technical resource reservation and management platform for research laboratories, educational institutions and engineering workspaces.
 
-**Status** — Registration, sign-in, sign-out and a protected account workspace are implemented. Resource and reservation features remain planned.
+**Status** — Authentication, the workspace overview, resource catalogue and administrator resource management are implemented. Reservations and scheduling remain planned.
 
 ## Run locally
 
@@ -17,6 +17,14 @@ Run `npm run dev` and open http://localhost:5173. Vite proxies API calls to port
 Supply `MONGODB_URI`, `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the script process through your environment or secret manager. Verify the database target first. The script does not load the server environment file. Use a new email address and a password of at least 12 characters within 72 UTF-8 bytes.
 
 Run `npm run create-admin -w server` from the repository root with development dependencies installed. Clear the temporary credentials afterwards. This command only creates a new account. An existing email causes a non-zero exit and leaves the account unchanged.
+
+## Manage and seed resources
+
+Members and administrators can browse `/resources` and open a resource for full specifications. Administrators can add, edit and change conditions at `/admin/resources`. Operational status describes equipment condition only. It does not indicate booking availability.
+
+To populate a demo database, provide `MONGODB_URI` for the intended database and `ADMIN_EMAIL` for an existing administrator there in the process environment. Verify the database target before running `npm run seed:resources` at the repository root with development dependencies installed. The script does not load `server/.env` or require an administrator password. It never runs at application startup.
+
+The script attempts eight inserts, including one GPU workstation under maintenance. Fixed IDs and unique normalised names prevent duplicates. Reruns skip existing entries, including renamed examples. They never reset edits, delete resources or create accounts.
 
 ## Authentication and tests
 
@@ -32,9 +40,9 @@ The goals are to make availability visible, prevent conflicting bookings and put
 
 ## Planned features
 
-- Members will be able to sign in, search resources, filter by category and compare specifications and daily availability.
+- Members will be able to check daily availability alongside existing resource specifications.
 - Members will be able to reserve consecutive hourly slots across midnight, review history, cancel upcoming bookings and release active bookings early.
-- Administrators will be able to manage resources and maintenance, review bookings and record reasons for cancellations.
+- Administrators will be able to review bookings and record reasons for cancellations.
 
 ## Proposed architecture
 

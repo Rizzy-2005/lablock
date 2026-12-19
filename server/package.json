@@ -8,7 +8,8 @@
     "start": "node dist/server.js --production",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "create-admin": "tsx src/scripts/create-admin.ts"
+    "create-admin": "tsx src/scripts/create-admin.ts",
+    "seed:resources": "tsx src/scripts/seed-resources.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

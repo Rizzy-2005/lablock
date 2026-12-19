@@ -1,6 +1,12 @@
 # LabLock architecture proposal
 
-The workspace foundation and authentication are implemented. Resource and reservation designs remain proposals. The [requirements](requirements.md) define product behaviour.
+The workspace, authentication and resource management are implemented. Reservation designs remain proposals. The [requirements](requirements.md) define product behaviour.
+
+## Resource management
+
+The React forms and API share a browser-safe Zod contract in `server/src/shared/resource.ts`. The resource repository maintains a unique name key using lowercase and collapsed whitespace. Authenticated catalogue reads support literal name and location search with `search`, exact `category` and `status` filters and stable name ordering. The overview derives counts and recent additions from the same list.
+
+Only administrators can create resources or edit metadata. The status service coordinates a separate conditional update so repeated transitions return 409. Entering maintenance requires a trimmed reason and restoring operation clears it. The reservation checks described below remain future work.
 
 ## System design
 
