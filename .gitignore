@@ -1,0 +1,35 @@
+# Dependencies and caches across workspaces
+node_modules/
+.npm/
+.vite/
+.cache/
+.eslintcache
+.prettier-cache
+*.tsbuildinfo
+
+# Local configuration
+.env
+.env.*
+!.env.example
+.render/
+
+# Outputs
+dist/
+build/
+coverage/
+.nyc_output/
+logs/
+*.log
+
+# Local editor, OS and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/workspace.xml
+.idea/shelf/
+.vscode/*.local.json
+*.swp
+*.swo
+*~
+*.tmp
+tmp/
