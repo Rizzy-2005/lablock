@@ -11,7 +11,7 @@ import { api, type Credentials, type Mode, type User } from "./api";
 type AuthState = {
   user: User | null;
   status: "loading" | "ready" | "error";
-  signIn: (mode: Mode, input: Credentials) => Promise<void>;
+  signIn: (mode: Mode, input: Credentials) => Promise<string | undefined>;
   logout: () => Promise<void>;
   retry: () => void;
 };
@@ -57,13 +57,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [attempt, signedIn]);
 
-  async function update(action: () => Promise<User | null>) {
+  async function update(
+    action: () => ReturnType<typeof api.signIn> | ReturnType<typeof api.logout>,
+  ) {
     if (submitting.current) return;
     submitting.current = true;
     checking.current?.abort();
     try {
-      setUser(await action());
+      const result = await action();
+      setUser(result && "user" in result ? result.user : null);
       setStatus("ready");
+      if (result && "signInRequired" in result) return result.message;
     } finally {
       submitting.current = false;
     }
@@ -73,13 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         status,
-        signIn: (mode, input) =>
-          update(async () => (await api.signIn(mode, input)).user),
-        logout: () =>
-          update(async () => {
-            await api.logout();
-            return null;
-          }),
+        signIn: (mode, input) => update(() => api.signIn(mode, input)),
+        logout: async () => {
+          await update(api.logout);
+        },
         retry: () => {
           setStatus("loading");
           setAttempt((n) => n + 1);

@@ -6,6 +6,9 @@ export type User = {
 };
 export type Credentials = { email: string; password: string; name?: string };
 export type Mode = "login" | "register";
+type SignInResult =
+  | { user: User }
+  | { accountCreated: true; signInRequired: true; message: string };
 
 async function request<T>(
   action: string,
@@ -41,6 +44,6 @@ export const api = {
   me: (signal: AbortSignal) =>
     request<{ user: User } | null>("me", undefined, signal),
   signIn: (mode: Mode, input: Credentials) =>
-    request<{ user: User }>(mode, input),
+    request<SignInResult>(mode, input),
   logout: () => request<null>("logout", {}),
 };

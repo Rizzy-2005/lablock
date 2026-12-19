@@ -1,19 +1,18 @@
 import type { Request, Response } from "express";
 import { promisify } from "node:util";
-import { cookieName, cookieOptions } from "../../middleware/session.js";
+import {
+  cookieName,
+  cookieOptions,
+  discardSession,
+} from "../../middleware/session.js";
 import { login, registerMember } from "./auth.service.js";
 import type { Credentials, Registration } from "./auth.schema.js";
 
-async function signIn(
-  req: Request,
-  res: Response,
-  user: NonNullable<Awaited<ReturnType<typeof login>>>,
-  status: number,
-) {
+async function startSession(req: Request, userId: string) {
   await promisify(req.session.regenerate.bind(req.session))();
-  req.session.userId = user.id;
+  req.session.userId = userId;
+  req.session.authenticatedAt = Date.now();
   await promisify(req.session.save.bind(req.session))();
-  res.status(status).json({ success: true, data: { user } });
 }
 
 export async function register(
@@ -32,7 +31,21 @@ export async function register(
     });
     return;
   }
-  await signIn(req, res, user, 201);
+  try {
+    await startSession(req, user.id);
+  } catch {
+    await discardSession(req, res);
+    res.status(201).json({
+      success: true,
+      data: {
+        accountCreated: true,
+        signInRequired: true,
+        message: "Your account was created. Please sign in to continue.",
+      },
+    });
+    return;
+  }
+  res.status(201).json({ success: true, data: { user } });
 }
 
 export async function authenticate(
@@ -51,7 +64,13 @@ export async function authenticate(
     });
     return;
   }
-  await signIn(req, res, user, 200);
+  try {
+    await startSession(req, user.id);
+  } catch (error) {
+    await discardSession(req, res);
+    throw error;
+  }
+  res.json({ success: true, data: { user } });
 }
 
 export async function logout(req: Request, res: Response, production: boolean) {

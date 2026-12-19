@@ -167,7 +167,9 @@ All entities would have creation and update timestamps.
 
 Public registration accepts only name, email and password. The server hashes passwords with bcrypt at cost 12 and creates members. A unique index enforces normalised email uniqueness. The [administrator command](../README.md#create-an-administrator) creates new accounts explicitly and refuses duplicate emails.
 
-Registration and login regenerate the session ID and persist only the user ID alongside cookie metadata in the MongoDB sessions collection. The signed session cookie is HttpOnly, SameSite=Lax and Secure in production, with an eight-hour lifetime. Express trusts one production proxy hop. Logout destroys the session and clears the cookie.
+Registration and login regenerate the session ID and store the user ID, authentication timestamp and cookie metadata in MongoDB. Protected requests expire exactly eight hours after authentication, regardless of activity. Missing or invalid timestamps require a fresh sign-in. The signed session cookie is HttpOnly, SameSite=Lax and Secure in production. Express trusts one production proxy hop. Logout destroys the session and clears the cookie.
+
+If registration creates the account but automatic sign-in fails, the API returns 201 with `accountCreated: true` and `signInRequired: true` in the data envelope. The client displays the recovery message on the login page.
 
 Protected routes retrieve the current role from MongoDB. Authentication writes require an exact Origin match and a custom request header. Vite preserves Host for these checks. Keep GET requests read-only and apply the same protections to future writes. Verify reservation ownership in services when introduced.
 

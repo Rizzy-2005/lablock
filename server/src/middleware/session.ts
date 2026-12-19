@@ -1,16 +1,31 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
 import { databaseReady } from "../config/database.js";
 
 export const cookieName = "lablock.sid";
+export const sessionLifetimeMs = 8 * 60 * 60 * 1000;
 export const cookieOptions = (production: boolean) => ({
   path: "/",
   httpOnly: true,
   sameSite: "lax" as const,
   secure: production,
 });
+
+// Detach the session before responding so express-session cannot save it again.
+export function discardSession(req: Request, res: Response) {
+  res.clearCookie(
+    cookieName,
+    cookieOptions(req.session.cookie.secure === true),
+  );
+  return new Promise<void>((resolve) => {
+    req.session.destroy((error) => {
+      if (error) console.error("Unable to remove invalid session.");
+      resolve();
+    });
+  });
+}
 
 export const sameOrigin: RequestHandler = (req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
@@ -52,7 +67,7 @@ export function sessions(secret: string, production: boolean): RequestHandler {
         dbName: mongoose.connection.name,
         collectionName: "sessions",
       }),
-      cookie: { ...cookieOptions(production), maxAge: 8 * 60 * 60 * 1000 },
+      cookie: { ...cookieOptions(production), maxAge: sessionLifetimeMs },
     });
     middleware(req, res, next);
   };

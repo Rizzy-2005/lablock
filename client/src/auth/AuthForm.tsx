@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "./AuthContext";
 import type { Mode } from "./api";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const { user, signIn } = useAuth();
+  const navigate = useNavigate();
+  const { state } = useLocation();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,11 +25,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setError("");
     setBusy(true);
     try {
-      await signIn(mode, {
+      const notice = await signIn(mode, {
         email,
         password,
         ...(register ? { name: String(form.get("name")).trim() } : {}),
       });
+      if (notice)
+        await navigate("/login", { replace: true, state: { notice } });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
     } finally {
@@ -45,6 +49,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
           ? "Join LabLock as a member."
           : "Sign in to your LabLock workspace."}
       </p>
+      {!register && typeof state?.notice === "string" && (
+        <p role="status" className="mt-4 text-sm font-medium text-brand">
+          {state.notice}
+        </p>
+      )}
       <form onSubmit={submit} className="mt-7 grid gap-5" aria-busy={busy}>
         {register && (
           <label>

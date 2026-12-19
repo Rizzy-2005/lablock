@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import express from "express";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import request from "supertest";
-import { beforeAll, afterAll, it, expect } from "vitest";
+import { beforeAll, afterAll, it, expect, vi } from "vitest";
+import MongoStore from "connect-mongo";
 import { createApp } from "../src/app.js";
 import { connectDatabase, disconnectDatabase } from "../src/config/database.js";
 import { User } from "../src/db/models/user.model.js";
@@ -39,6 +40,104 @@ beforeAll(async () => {
 afterAll(async () => {
   await disconnectDatabase();
   await mongo?.stop();
+});
+
+it.each(["register", "login"])(
+  "expires exactly eight hours after %s despite activity",
+  async (mode) => {
+    const isolated = createApp(false, secret);
+    const input = { ...member, email: mode + "-expiry@example.org" };
+    const clock = vi.spyOn(Date, "now");
+    const start = Date.now();
+    const eightHours = 8 * 60 * 60 * 1000;
+    try {
+      clock.mockReturnValue(start);
+      let response = await request(isolated)
+        .post(base + "/register")
+        .set(headers)
+        .send(input)
+        .expect(201);
+      if (mode === "login") {
+        response = await request(isolated)
+          .post(base + "/login")
+          .set(headers)
+          .send({ email: input.email, password: input.password })
+          .expect(200);
+      }
+      const sid = cookie(response);
+      const me = () =>
+        request(isolated)
+          .get(base + "/me")
+          .set("Cookie", sid);
+      clock.mockReturnValue(start + eightHours - 1);
+      await me().expect(200);
+      clock.mockReturnValue(start + eightHours);
+      const expired = await me().expect(401);
+      expect(expired.get("Set-Cookie")![0]).toContain("lablock.sid=;");
+      // Roll back the clock to prove the stored session was destroyed.
+      clock.mockReturnValue(start + 1000);
+      await me().expect(401);
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
+it("invalidates legacy authenticated sessions without an authentication time", async () => {
+  const isolated = createApp(false, secret);
+  const res = await request(isolated)
+    .post(base + "/register")
+    .set(headers)
+    .send({ ...member, email: "legacy@example.org" })
+    .expect(201);
+  const legacy = express();
+  legacy.get("/", sessions(secret, false), (req, res) => {
+    delete req.session.authenticatedAt;
+    res.sendStatus(200);
+  });
+  const sid = cookie(res);
+  await request(legacy).get("/").set("Cookie", sid).expect(200);
+  const rejected = await request(isolated)
+    .get(base + "/me")
+    .set("Cookie", sid)
+    .expect(401);
+  expect(rejected.get("Set-Cookie")![0]).toContain("lablock.sid=;");
+});
+
+it("keeps the member and allows manual login after session persistence fails", async () => {
+  const agent = request.agent(createApp(false, secret));
+  const input = { ...member, email: "recovery@example.org" };
+  const save = vi
+    .spyOn(MongoStore.prototype, "set")
+    .mockImplementationOnce((_id, _session, done) => {
+      done?.(new Error("session persistence failed"));
+    });
+  try {
+    const result = await agent
+      .post(base + "/register")
+      .set(headers)
+      .send(input)
+      .expect(201);
+    expect(result.body).toEqual({
+      success: true,
+      data: {
+        accountCreated: true,
+        signInRequired: true,
+        message: expect.stringContaining("sign in"),
+      },
+    });
+    expect(save).toHaveBeenCalledOnce();
+    expect(result.get("Set-Cookie")![0]).toContain("lablock.sid=;");
+  } finally {
+    save.mockRestore();
+  }
+  await agent.get(base + "/me").expect(401);
+  await agent
+    .post(base + "/login")
+    .set(headers)
+    .send({ email: input.email, password: input.password })
+    .expect(200);
+  await agent.get(base + "/me").expect(200);
 });
 
 it("rejects anonymous access without storing a session", async () => {
