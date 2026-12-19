@@ -15,9 +15,16 @@ import {
   CircleCheck,
   Wrench,
   Search,
+  CalendarDays,
+  Clock3,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { categories, useResources, type Resource } from "./api";
+import { Booking } from "../reservations/Booking";
+import { ReservationCard } from "../reservations/ReservationCard";
+import { ListFeedback } from "../reservations/Reservations";
+import { useReservations } from "../reservations/useReservations";
+import { inTab } from "../reservations/presentation";
 
 const icons = {
   "GPU Workstation": Gpu,
@@ -150,6 +157,9 @@ function Cards({ items, back = "" }: { items: Resource[]; back?: string }) {
   );
 }
 export function Overview() {
+  const personal = useReservations();
+  const active = inTab(personal.items ?? [], "active");
+  const upcoming = inTab(personal.items ?? [], "upcoming");
   const { user } = useAuth();
   const query = useResources();
   const items = query.items;
@@ -161,7 +171,7 @@ export function Overview() {
       <Feedback query={query} />
       {items && (
         <>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {[
               {
                 Icon: Boxes,
@@ -181,8 +191,23 @@ export function Overview() {
                 count: items.length - operational,
                 color: "bg-amber-50 text-amber-800",
               },
+              {
+                Icon: Clock3,
+                label: "Active reservations",
+                count: personal.items ? active.length : "—",
+                color: "bg-emerald-50 text-emerald-700",
+              },
+              {
+                Icon: CalendarDays,
+                label: "Upcoming reservations",
+                count: personal.items ? upcoming.length : "—",
+                color: "bg-indigo-50 text-brand",
+              },
             ].map(({ Icon, label, count, color }) => (
-              <div key={label} className="panel flex items-center gap-4 p-5">
+              <div
+                key={label}
+                className="panel flex min-w-0 items-center gap-3 p-4 xl:flex-col xl:items-start"
+              >
                 <span className={"rounded-xl p-3 " + color}>
                   <Icon />
                 </span>
@@ -193,6 +218,28 @@ export function Overview() {
               </div>
             ))}
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2>Your schedule</h2>
+            <Link className="action" to="/reservations">
+              My reservations <ArrowRight size={16} />
+            </Link>
+          </div>
+          <ListFeedback query={personal} />
+          {active.map((item) => (
+            <ReservationCard key={item.id} item={item} />
+          ))}
+          {upcoming.length > 0 && (
+            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              {upcoming.slice(0, 3).map((item) => (
+                <ReservationCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
+          {personal.items && !active.length && !upcoming.length && (
+            <p className="text-slate-600">
+              You have no active or upcoming reservations.
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2>Recently added</h2>
             <Link className="action" to="/resources">
@@ -324,7 +371,15 @@ export function Details() {
       : "/resources";
   const { id } = useParams();
   const query = useResources("/" + encodeURIComponent(id ?? ""));
-  const item = query.items?.[0];
+  const [condition, setCondition] =
+    useState<
+      Pick<Resource, "id" | "operationalStatus" | "maintenanceReason">
+    >();
+  const original = query.items?.[0];
+  const item =
+    original && condition?.id === original.id
+      ? { ...original, ...condition }
+      : original;
   return (
     <>
       <Link className="action" to={back}>
@@ -358,6 +413,17 @@ export function Details() {
               {item.description}
             </p>
           </section>
+          <Booking
+            key={item.id}
+            item={item}
+            onCondition={({ operationalStatus, maintenanceReason }) =>
+              setCondition({
+                id: item.id,
+                operationalStatus,
+                maintenanceReason,
+              })
+            }
+          />
           <section className="panel space-y-4 p-6 sm:p-8">
             <h2>Technical specifications</h2>
             {item.specifications.length ? (

@@ -158,18 +158,56 @@ Implementation and runtime verification are in progress.
 
 To be updated after implementation and testing.
 
-## Activity 4
+## Activity 4 — Reservation concurrency and database consistency
 
-- **Date**
-- **Development objective**
-- **Problem or context**
-- **Prompt or action**
-- **Code0 findings**
-- **Suggestions accepted**
-- **Suggestions rejected and reasoning**
-- **Independent verification**
-- **Final outcome**
-- **Related commit or evidence**
+### Objective
+
+Evaluate whether the reservation engine correctly handles
+simultaneous booking requests, overlapping allocations,
+maintenance transitions and reservation lifecycle operations.
+
+### Code0 assistance
+
+I used Code0 to trace the reservation workflow from API
+validation through the service layer and MongoDB persistence.
+
+The review examined compound unique multikey indexes,
+transactional maintenance coordination, conditional lifecycle
+updates and timezone calculations.
+
+### Key findings
+
+- The resource allocation index prevents overlapping
+  reservations for the same resource.
+- The member allocation index prevents simultaneous
+  reservations across different resources.
+- Partial indexes allow cancelled reservations to retain
+  their historical records without blocking future bookings.
+- A shared resource document write coordinates concurrent
+  booking and maintenance operations.
+- Additional integration tests could strengthen verification
+  of cancellation, early release and concurrent rebooking.
+- Lifecycle timing boundaries require explicit consideration.
+
+### Decisions
+
+Retain the existing database-level allocation constraints
+and transactional coordination strategy.
+
+Prioritise additional verification of slot reclamation
+and lifecycle boundary conditions over introducing
+additional infrastructure.
+
+### Independent verification
+
+Pending execution of the reservation integration tests
+and manual verification using separate member accounts.
+
+### Outcome
+
+The review supported the existing reservation architecture
+and identified specific opportunities to strengthen
+concurrency test coverage.
 
 ## Activity 5
 
