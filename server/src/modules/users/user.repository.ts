@@ -1,5 +1,9 @@
 import { User, type Role } from "../../db/models/user.model.js";
 
+export function findAdministrator(email: string) {
+  return User.findOne({ email, role: "admin" }).select("_id").exec();
+}
+
 export function findForLogin(email: string) {
   return User.findOne({ email }).select("+passwordHash").exec();
 }

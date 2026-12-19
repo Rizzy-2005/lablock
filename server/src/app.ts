@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 
 import { sameOrigin, sessions } from "./middleware/session.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { resourceRoutes } from "./modules/resources/resource.routes.js";
 
 export function createApp(production = false, secret?: string) {
   const app = express();
@@ -13,12 +14,9 @@ export function createApp(production = false, secret?: string) {
   app.disable("x-powered-by");
   app.use("/api/v1/health", express.json({ limit: "100kb" }), healthRoutes);
   if (secret) {
-    app.use(
-      "/api/v1/auth",
-      sameOrigin,
-      sessions(secret, production),
-      authRoutes(production),
-    );
+    const session = sessions(secret, production);
+    app.use("/api/v1/resources", sameOrigin, session, resourceRoutes);
+    app.use("/api/v1/auth", sameOrigin, session, authRoutes(production));
   }
   app.use("/api", (_req, res) => {
     res.status(404).json({
