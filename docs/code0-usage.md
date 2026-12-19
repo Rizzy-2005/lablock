@@ -2,18 +2,57 @@
 
 Record 3–5 genuine development activities using the Code0 VS Code extension. Complete each entry only after the activity. Leave unused entries blank. Keep assistance from other AI tools separate and never attribute it to Code0.
 
-## Activity 1
+## Activity 1 — Requirements and architecture review
 
-- **Date**
-- **Development objective**
-- **Problem or context**
-- **Prompt or action**
-- **Code0 findings**
-- **Suggestions accepted**
-- **Suggestions rejected and reasoning**
-- **Independent verification**
-- **Final outcome**
-- **Related commit or evidence**
+### Objective
+
+Review the proposed architecture and identify potential issues
+in the reservation workflow before implementation.
+
+### Code0 assistance
+
+Code0 analysed the requirements and architecture documents,
+focusing on reservation conflicts, maintenance transitions,
+cancellation rules and resource availability.
+
+### Key findings
+
+- Simultaneous reservation requests could introduce race
+  conditions without database-level protection.
+- Maintenance operations could conflict with booking requests.
+- Administrator cancellation permissions required clarification.
+- Resource operational status and scheduling availability
+  needed to remain separate concepts.
+
+### Independent review
+
+I evaluated these suggestions against the intended product
+scope and considered scenarios involving overlapping bookings,
+cancellation and maintenance.
+
+The concurrency concerns were relevant because multiple users
+could attempt to reserve the same resource simultaneously.
+
+### Decisions
+
+- Retain database-level reservation conflict protection.
+- Restrict cancellation to upcoming reservations.
+- Maintain separate operational and availability states.
+- Keep scheduling policies centralised.
+- Defer emergency maintenance overrides and advanced
+  configuration management.
+
+### Outcome
+
+The review identified important implementation constraints
+before development began.
+
+Database concurrency behaviour will be independently verified
+through integration testing during implementation.
+
+### Verification status
+
+Design review completed. Runtime verification pending.
 
 ## Activity 2
 
