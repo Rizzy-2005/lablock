@@ -4,10 +4,22 @@ import { join, extname } from "node:path";
 import { healthRoutes } from "./routes/health.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
-export function createApp(production = false) {
+import { sameOrigin, sessions } from "./middleware/session.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
+
+export function createApp(production = false, secret?: string) {
   const app = express();
+  if (production) app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use("/api/v1/health", express.json({ limit: "100kb" }), healthRoutes);
+  if (secret) {
+    app.use(
+      "/api/v1/auth",
+      sameOrigin,
+      sessions(secret, production),
+      authRoutes(production),
+    );
+  }
   app.use("/api", (_req, res) => {
     res.status(404).json({
       success: false,

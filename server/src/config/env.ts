@@ -8,6 +8,11 @@ if (process.argv.includes("--production")) process.env.NODE_ENV = "production";
 
 const result = z
   .object({
+    SESSION_SECRET: z
+      .string()
+      .trim()
+      .min(32)
+      .refine((value) => new Set(value).size >= 12),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),

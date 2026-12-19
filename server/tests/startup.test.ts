@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { connectDatabase, disconnectDatabase } from "../src/config/database.js";
 
 vi.mock("../src/config/database.js", () => ({
@@ -22,6 +23,7 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("MONGODB_URI", uri);
   vi.stubEnv("PORT", "3000");
+  vi.stubEnv("SESSION_SECRET", randomBytes(32).toString("base64"));
 });
 
 afterEach(() => {
@@ -36,6 +38,16 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+it.each([undefined, "short", "a".repeat(64)])(
+  "rejects missing or weak session secrets (case %#)",
+  async (value) => {
+    vi.stubEnv("SESSION_SECRET", value);
+    await expect(import("../src/config/env.js")).rejects.toThrow(
+      "Invalid server configuration for SESSION_SECRET",
+    );
+  },
+);
 
 it.each([undefined, "", "   ", "https://database.invalid"])(
   "rejects invalid production MongoDB configuration (case %#)",

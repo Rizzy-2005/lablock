@@ -4,7 +4,7 @@ import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 
 const production = env.NODE_ENV === "production";
-const server = createServer(createApp(production));
+const server = createServer(createApp(production, env.SESSION_SECRET));
 let closing = false;
 
 async function shutdown() {

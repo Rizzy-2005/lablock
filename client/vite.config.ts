@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { "/api": "http://127.0.0.1:3000" },
+    // Preserve the browser-facing Host for Express's same-origin check.
+    proxy: { "/api": { target: "http://127.0.0.1:3000", changeOrigin: false } },
   },
 });

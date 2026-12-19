@@ -1,6 +1,6 @@
 # LabLock architecture proposal
 
-All decisions below are preliminary. Implementation and verification are pending. The [requirements](requirements.md) define product behaviour.
+The workspace foundation and authentication are implemented. Resource and reservation designs remain proposals. The [requirements](requirements.md) define product behaviour.
 
 ## System design
 
@@ -165,11 +165,11 @@ All entities would have creation and update timestamps.
 
 ## Sessions and access
 
-Registration would allow only member accounts and hash passwords with a maintained password hashing library. Provision administrators through a restricted, operator-run seed process with environment-supplied credentials. Exclude role assignment from public and profile inputs. Keep secrets outside Git and validate configuration at startup.
+Public registration accepts only name, email and password. The server hashes passwords with bcrypt at cost 12 and creates members. A unique index enforces normalised email uniqueness. The [administrator command](../README.md#create-an-administrator) creates new accounts explicitly and refuses duplicate emails.
 
-After verifying credentials, regenerate the session ID, store identity in a MongoDB-backed server session and send only the opaque identifier in an HttpOnly cookie. Plan Secure in production, SameSite=Lax and bounded expiry. Verify proxy trust on Render. Destroy the session and clear the cookie on logout.
+Registration and login regenerate the session ID and persist only the user ID alongside cookie metadata in the MongoDB sessions collection. The signed session cookie is HttpOnly, SameSite=Lax and Secure in production, with an eight-hour lifetime. Express trusts one production proxy hop. Logout destroys the session and clears the cookie.
 
-Check sessions and roles on protected routes and verify ownership in services. For cookie-authenticated writes, plan CSRF tokens and origin checks alongside SameSite. Keep GET requests read-only.
+Protected routes retrieve the current role from MongoDB. Authentication writes require an exact Origin match and a custom request header. Vite preserves Host for these checks. Keep GET requests read-only and apply the same protections to future writes. Verify reservation ownership in services when introduced.
 
 ## Preliminary REST contract
 
@@ -177,8 +177,10 @@ Use relative paths under `/api/v1`.
 
 | Method and path | Purpose |
 | --- | --- |
-| POST /users | Register a member |
-| POST, GET, DELETE /session | Log in, read current identity, log out |
+| POST /auth/register | Register a member and sign in |
+| POST /auth/login | Sign in |
+| GET /auth/me | Read the current identity |
+| POST /auth/logout | End the current session |
 | GET, POST /resources | Search or filter by category, create as administrator |
 | GET, PATCH /resources/:id | Inspect details, edit as administrator |
 | PATCH /resources/:id/status | Enter maintenance or restore service as administrator |
@@ -187,7 +189,7 @@ Use relative paths under `/api/v1`.
 | POST /reservations/:id/cancellation | Cancel with ownership or administrator checks |
 | POST /reservations/:id/release | Release an active booking as its owner |
 
-Return a data envelope for 200 reads and updates or 201 creations. Use 204 for successful logout without a body. Central middleware would return an error object with a stable code, safe message and optional field details. Never expose stack traces or raw database errors to production clients.
+Return a data envelope for 200 reads and updates or 201 creations. Logout returns 200 with null data. Central middleware would return an error object with a stable code, safe message and optional field details. Never expose stack traces or raw database errors to production clients.
 
 | HTTP | Example response guidance |
 | --- | --- |
@@ -254,4 +256,4 @@ Deploy a minimal working application early once available. At final deployment v
 
 ## Open decisions
 
-Confirm whether administrators may cancel active bookings and how to account for elapsed time. Decide whether duplicate retries need idempotent responses beyond a conflict. Validate the partial indexes and transaction strategy experimentally, and settle session expiry and initial administrator provisioning before deployment.
+Confirm whether administrators may cancel active bookings and how to account for elapsed time. Decide whether duplicate retries need idempotent responses beyond a conflict. Validate the partial indexes and transaction strategy experimentally.
