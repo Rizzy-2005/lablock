@@ -9,6 +9,7 @@ const specification = new Schema(
 const schema = new Schema(
   {
     name: requiredText,
+    allocationRevision: { type: Number, default: 0, select: false },
     normalisedName: { ...requiredText, unique: true },
     category: { ...requiredText, enum: categories },
     description: requiredText,

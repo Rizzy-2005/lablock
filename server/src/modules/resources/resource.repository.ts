@@ -1,4 +1,5 @@
 import { ResourceModel as Model } from "../../db/models/resource.model.js";
+import type { ClientSession } from "mongoose";
 import type {
   Filters,
   Metadata,
@@ -83,7 +84,20 @@ export async function edit(id: string, changes: Partial<Metadata>) {
   );
   return doc && present(doc);
 }
-export async function transition(id: string, input: StatusChange) {
+export function lockForBooking(id: string, session: ClientSession) {
+  return Model.findByIdAndUpdate(
+    id,
+    { $inc: { allocationRevision: 1 } },
+    { session, timestamps: false },
+  )
+    .select("operationalStatus")
+    .exec();
+}
+export async function transition(
+  id: string,
+  input: StatusChange,
+  session?: ClientSession,
+) {
   const doc = await Model.findOneAndUpdate(
     { _id: id, operationalStatus: { $ne: input.operationalStatus } },
     {
@@ -95,7 +109,7 @@ export async function transition(id: string, input: StatusChange) {
             : null,
       },
     },
-    { returnDocument: "after", runValidators: true },
+    { returnDocument: "after", runValidators: true, session },
   );
   return doc && present(doc);
 }

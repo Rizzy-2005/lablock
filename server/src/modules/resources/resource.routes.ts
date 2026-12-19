@@ -89,6 +89,7 @@ resourceRoutes.patch(
     const resource = await service.changeStatus(
       identifier.parse(req.params.id),
       statusChange.parse(req.body),
+      res.locals.clock,
     );
     res.json({ success: true, data: { resource } });
   }),
