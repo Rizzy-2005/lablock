@@ -19,6 +19,13 @@ const result = z
       .or(z.literal(""))
       .optional(),
   })
+  .refine(
+    (config) => config.NODE_ENV !== "production" || !!config.MONGODB_URI,
+    {
+      path: ["MONGODB_URI"],
+      message: "MongoDB is required in production.",
+    },
+  )
   .safeParse(process.env);
 
 if (!result.success) {

@@ -54,18 +54,54 @@ through integration testing during implementation.
 
 Design review completed. Runtime verification pending.
 
-## Activity 2
+## Activity 2 — Application execution flow and deployment review
 
-- **Date**
-- **Development objective**
-- **Problem or context**
-- **Prompt or action**
-- **Code0 findings**
-- **Suggestions accepted**
-- **Suggestions rejected and reasoning**
-- **Independent verification**
-- **Final outcome**
-- **Related commit or evidence**
+### Objective
+
+Understand how the frontend, Express application and MongoDB
+connection interact during development and production.
+
+### Code0 assistance
+
+Code0 traced the application startup process, Vite development
+proxy, React health request, Express middleware, MongoDB
+connection lifecycle and production static file serving.
+
+### Findings
+
+Code0 identified that an initial MongoDB connection failure
+could leave the production application running without a
+functional database.
+
+It also highlighted that a successful liveness check does
+not establish database connectivity.
+
+### Independent verification
+
+I launched the application locally, inspected its connectivity
+indicator and verified that the database readiness endpoint
+returned HTTP 200 after configuring MongoDB Atlas.
+
+I reviewed the difference between the liveness and readiness
+endpoints and examined the initial database connection error
+handling.
+
+### Decision
+
+Adopt a fail-fast startup policy for production while retaining
+the existing development behaviour.
+
+Use the database readiness endpoint for deployment health
+checks.
+
+### Outcome
+
+Production startup verification and deployment results will
+be recorded after testing.
+
+### Related implementation
+
+Initial foundation commit: a6872c0
 
 ## Activity 3
 
