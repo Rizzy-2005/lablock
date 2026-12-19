@@ -11,6 +11,7 @@ import { AuthForm } from "./auth/AuthForm";
 import { Brand, Workspace } from "./Workspace";
 import { Overview, Catalogue, Details } from "./resources/Catalogue";
 import { Management } from "./resources/Management";
+import { Reservations } from "./reservations/Reservations";
 
 function Landing() {
   const { user, status } = useAuth();
@@ -94,7 +95,7 @@ function PublicLayout() {
 function AdminOnly() {
   const { user } = useAuth();
   return user?.role === "admin" ? (
-    <Management />
+    <Outlet />
   ) : (
     <Navigate to="/resources" replace />
   );
@@ -124,7 +125,17 @@ export function App() {
                 <Route path="/dashboard" element={<Overview />} />
                 <Route path="/resources" element={<Catalogue />} />
                 <Route path="/resources/:id" element={<Details />} />
-                <Route path="/admin/resources" element={<AdminOnly />} />
+                <Route
+                  path="/reservations"
+                  element={<Reservations key="mine" />}
+                />
+                <Route element={<AdminOnly />}>
+                  <Route path="/admin/resources" element={<Management />} />
+                  <Route
+                    path="/admin/reservations"
+                    element={<Reservations key="all" admin />}
+                  />
+                </Route>
               </Route>
             </Route>
           </Route>

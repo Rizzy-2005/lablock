@@ -4,6 +4,8 @@ import {
   LayoutDashboard,
   Boxes,
   Settings2,
+  CalendarDays,
+  CalendarRange,
   LogOut,
   Menu,
   X,
@@ -32,7 +34,7 @@ export function Brand() {
     </Link>
   );
 }
-function Navigation({ close }: { close: () => void }) {
+function Navigation({ close }: { close?: () => void }) {
   const { user, logout } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -53,21 +55,35 @@ function Navigation({ close }: { close: () => void }) {
   const links = [
     { to: "/dashboard", title: "Overview", Icon: LayoutDashboard },
     { to: "/resources", title: "Resources", Icon: Boxes },
+    { to: "/reservations", title: "My reservations", Icon: CalendarDays },
     ...(admin
-      ? [{ to: "/admin/resources", title: "Manage resources", Icon: Settings2 }]
+      ? [
+          {
+            to: "/admin/resources",
+            title: "Manage resources",
+            Icon: Settings2,
+          },
+          {
+            to: "/admin/reservations",
+            title: "All reservations",
+            Icon: CalendarRange,
+          },
+        ]
       : []),
   ];
   return (
     <>
       <div className="flex items-center justify-between p-5">
         <Brand />
-        <button
-          onClick={close}
-          className="icon-button md:hidden"
-          aria-label="Close navigation"
-        >
-          <X />
-        </button>
+        {close && (
+          <button
+            onClick={close}
+            className="icon-button"
+            aria-label="Close navigation"
+          >
+            <X />
+          </button>
+        )}
       </div>
       <nav aria-label="Workspace" className="space-y-1 px-3 pt-4">
         {links.map(({ to, title, Icon }) => (
@@ -119,7 +135,7 @@ export function Workspace() {
   return (
     <div className="min-h-dvh md:pl-60">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-auto border-r border-slate-200 bg-white md:flex">
-        <Navigation close={close} />
+        <Navigation />
       </aside>
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3 md:hidden">
         <Brand />

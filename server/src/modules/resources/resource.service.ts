@@ -1,4 +1,9 @@
 import * as repo from "./resource.repository.js";
+import {
+  coordinated,
+  unresolved,
+} from "../reservations/reservation.repository.js";
+import type { Clock } from "../../config/booking.config.js";
 import type { Metadata, StatusChange } from "../../shared/resource.js";
 
 export class ResourceError extends Error {
@@ -34,9 +39,26 @@ export const create = (input: Metadata, actor: string) =>
 export const edit = async (id: string, changes: Partial<Metadata>) =>
   required(await unique(() => repo.edit(id, changes)));
 
-export async function changeStatus(id: string, input: StatusChange) {
-  // The conditional write prevents two simultaneous confirmations of the same transition.
-  const changed = await repo.transition(id, input);
+export async function changeStatus(
+  id: string,
+  input: StatusChange,
+  clock: Clock,
+) {
+  const changed =
+    input.operationalStatus === "maintenance"
+      ? await coordinated(async (session) => {
+          // Write first so a concurrent booking must conflict. A rejection rolls this change back.
+          const resource = await repo.transition(id, input, session);
+          if (resource && (await unresolved(id, clock(), session))) {
+            throw new ResourceError(
+              409,
+              "RESOURCE_HAS_RESERVATIONS",
+              "Resolve active and upcoming reservations before maintenance.",
+            );
+          }
+          return resource;
+        })
+      : await repo.transition(id, input);
   if (changed) return changed;
   await get(id);
   throw new ResourceError(

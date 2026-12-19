@@ -10,6 +10,8 @@ import {
   type Resource,
 } from "./api";
 import { Badge, Feedback, Identity } from "./Catalogue";
+import { Link } from "react-router";
+import { ApiError } from "../api";
 
 type Task =
   | { type: "create"; item?: undefined }
@@ -119,6 +121,7 @@ function ResourceDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
+  const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const { item, type } = task;
   const restoring = item?.operationalStatus === "maintenance";
@@ -178,6 +181,9 @@ function ResourceDialog({
                 : " is now under maintenance."),
       );
     } catch (err) {
+      setBlocked(
+        err instanceof ApiError && err.code === "RESOURCE_HAS_RESERVATIONS",
+      );
       setError(
         err instanceof Error ? err.message : "Save failed. Please try again.",
       );
@@ -230,6 +236,14 @@ function ResourceDialog({
           <ResourceFields item={item} />
         )}
         {error && <p role="alert">{error}</p>}
+        {blocked && item && (
+          <Link
+            className="action"
+            to={"/admin/reservations?resourceId=" + item.id}
+          >
+            View reservations for {item.name}
+          </Link>
+        )}
         <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
           <button
             type="button"
