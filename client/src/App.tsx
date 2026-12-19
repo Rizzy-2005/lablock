@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   BrowserRouter,
   Link,
@@ -9,6 +8,9 @@ import {
 } from "react-router";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AuthForm } from "./auth/AuthForm";
+import { Brand, Workspace } from "./Workspace";
+import { Overview, Catalogue, Details } from "./resources/Catalogue";
+import { Management } from "./resources/Management";
 
 function Landing() {
   const { user, status } = useAuth();
@@ -76,43 +78,25 @@ function ProtectedRoute() {
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
-function Dashboard() {
-  const { user, logout } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  async function signOut() {
-    setBusy(true);
-    setError(false);
-    try {
-      await logout();
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-  if (!user) return null;
+function PublicLayout() {
   return (
-    <div className="space-y-6 p-6 [overflow-wrap:anywhere] sm:p-10">
-      <p className="text-sm font-semibold text-brand">Your workspace</p>
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Welcome, {user.name}
-      </h1>
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm text-slate-600">Signed in as</dt>
-          <dd>{user.email}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-slate-600">Account role</dt>
-          <dd>{user.role === "admin" ? "Administrator" : "Member"}</dd>
-        </div>
-      </dl>
-      {error && <p role="alert">Sign out failed. Please try again.</p>}
-      <button className="primary" disabled={busy} onClick={signOut}>
-        {busy ? "Signing out…" : "Sign out"}
-      </button>
-    </div>
+    <main className="mx-auto grid min-h-dvh max-w-5xl place-items-center px-4 py-8 sm:px-10">
+      <section className="w-full min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/40">
+        <header className="border-b border-slate-100 px-6 py-5 sm:px-10">
+          <Brand />
+        </header>
+        <Outlet />
+      </section>
+    </main>
+  );
+}
+
+function AdminOnly() {
+  const { user } = useAuth();
+  return user?.role === "admin" ? (
+    <Management />
+  ) : (
+    <Navigate to="/resources" replace />
   );
 }
 
@@ -120,47 +104,32 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <main className="mx-auto grid min-h-dvh max-w-5xl place-items-center px-4 py-8 sm:px-10">
-          <section className="w-full min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/40">
-            <header className="border-b border-slate-100 px-6 py-5 sm:px-10">
-              <Link
-                to="/"
-                className="flex w-fit items-center gap-3 text-xl font-bold tracking-tight"
-              >
-                <svg
-                  aria-hidden="true"
-                  className="size-10 rounded-xl bg-brand p-2 text-white"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                >
-                  <rect x="4" y="10" width="16" height="11" rx="3" />
-                  <path d="M7 10V8a5 5 0 0 1 10 0v2M12 15v2" />
-                </svg>
-                LabLock
-              </Link>
-            </header>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route element={<SessionBoundary />}>
-                <Route
-                  path="/login"
-                  element={<AuthForm key="login" mode="login" />}
-                />
-                <Route
-                  path="/register"
-                  element={<AuthForm key="register" mode="register" />}
-                />
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/dashboard" element={<Dashboard />} />
-                </Route>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Landing />} />
+          </Route>
+          <Route element={<SessionBoundary />}>
+            <Route element={<PublicLayout />}>
+              <Route
+                path="/login"
+                element={<AuthForm key="login" mode="login" />}
+              />
+              <Route
+                path="/register"
+                element={<AuthForm key="register" mode="register" />}
+              />
+            </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Workspace />}>
+                <Route path="/dashboard" element={<Overview />} />
+                <Route path="/resources" element={<Catalogue />} />
+                <Route path="/resources/:id" element={<Details />} />
+                <Route path="/admin/resources" element={<AdminOnly />} />
               </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </section>
-        </main>
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   );

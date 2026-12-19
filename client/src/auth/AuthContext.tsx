@@ -47,12 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     void restore();
     window.addEventListener("focus", restore);
+    window.addEventListener("lablock:expired", restore);
     const timer = window.setInterval(() => {
       if (signedIn && !document.hidden) void restore();
     }, 60000);
     return () => {
       checking.current?.abort();
       window.removeEventListener("focus", restore);
+      window.removeEventListener("lablock:expired", restore);
       window.clearInterval(timer);
     };
   }, [attempt, signedIn]);
