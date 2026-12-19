@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import request from "supertest";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { createApp } from "../src/app.js";
@@ -23,11 +23,13 @@ const gpu = {
   description: "Training",
   specifications: [{ label: " RAM ", value: " 64 GB " }],
 };
-let mongo: MongoMemoryServer;
+let mongo: MongoMemoryReplSet;
 let id: string;
 let creator: string;
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create({ instance: { ip: "127.0.0.1" } });
+  mongo = await MongoMemoryReplSet.create({
+    replSet: { count: 1, ip: "127.0.0.1" },
+  });
   const uri = mongo.getUri("resources_test");
   if (new URL(uri).hostname !== "127.0.0.1")
     throw Error("Expected isolated MongoDB");
