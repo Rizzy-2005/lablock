@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2023",
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "module": "NodeNext",
+    "types": ["node"]
+  },
+  "include": ["src", "tests"]
+}

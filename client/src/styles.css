@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #4f46e5;
+  --color-ink: #0f172a;
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+}
+body {
+  @apply bg-slate-50 text-ink antialiased;
+}
+.diagram {
+  background-image: radial-gradient(#c7d2fe 1px, transparent 1px);
+  background-size: 18px 18px;
+}
