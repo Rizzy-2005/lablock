@@ -1,13 +1,12 @@
 # LabLock Code0 activity log
 
-Record 3–5 genuine development activities using the Code0 VS Code extension. Complete each entry only after the activity. Leave unused entries blank. Keep assistance from other AI tools separate and never attribute it to Code0.
+I used the Code0 VS Code extension for four read-only reviews. Codex assisted with implementation and tests. The commit references below identify repository evidence. They do not establish when a review took place or who ran a manual check. See the [automated test results](testing.md) for the local audit.
 
 ## Activity 1 — Requirements and architecture review
 
 ### Objective
 
-Review the proposed architecture and identify potential issues
-in the reservation workflow before implementation.
+Identify where simultaneous booking requests could violate the scheduling rules.
 
 ### Code0 assistance
 
@@ -44,15 +43,7 @@ could attempt to reserve the same resource simultaneously.
 
 ### Outcome
 
-The review identified important implementation constraints
-before development began.
-
-Database concurrency behaviour will be independently verified
-through integration testing during implementation.
-
-### Verification status
-
-Design review completed. Runtime verification pending.
+The first review was recorded in `443d245`. The [scheduling policy](../server/src/config/booking.config.ts) was added in `ca0df7f`. The reservation implementation in `938167d` separates operational status from availability and enforces hourly allocations with MongoDB indexes.
 
 ## Activity 2 — Application execution flow and deployment review
 
@@ -96,12 +87,7 @@ checks.
 
 ### Outcome
 
-Production startup verification and deployment results will
-be recorded after testing.
-
-### Related implementation
-
-Initial foundation commit: a6872c0
+Commit `d4b5cdd` changed production startup to wait for MongoDB and exit on initial failure. The [startup tests](../server/tests/startup.test.ts) simulate a rejected connection and verify that the server never listens. The local HTTP 200 check used a working connection. No deliberate production outage test is recorded.
 
 ## Activity 3 — Authentication and session management review
 
@@ -152,13 +138,9 @@ in a duplicate email error.
 
 ### Outcome
 
-Implementation and runtime verification are in progress.
+Commit `e137b3e` added the server-side deadline and the sign-in recovery flow. The [authentication tests](../server/tests/auth.test.ts) use controlled time, simulate a failed session save and verify that the new member can still log in. A proxy test checks the Secure cookie flag. A deployed browser check remains undocumented.
 
-### Related evidence
-
-To be updated after implementation and testing.
-
-## Activity 4 — Reservation concurrency and database consistency
+## Activity 4 — Reservation concurrency and database consistency review
 
 ### Objective
 
@@ -200,24 +182,12 @@ additional infrastructure.
 
 ### Independent verification
 
-Pending execution of the reservation integration tests
-and manual verification using separate member accounts.
+The [integration tests](../server/tests/reservations.test.ts) in `09e4414` race conflicting requests and check both HTTP responses and database records. They cover overlapping bookings, maintenance, repeated cancellation and early release. These are automated checks. No manual result with two member accounts was recorded.
 
 ### Outcome
 
-The review supported the existing reservation architecture
-and identified specific opportunities to strengthen
-concurrency test coverage.
+The review supported retaining the allocation indexes and shared resource update in `938167d`. The test commit predates the log entry in `e632634`, so the tests are supporting evidence for the design.
 
-## Activity 5
+## Evidence limits
 
-- **Date**
-- **Development objective**
-- **Problem or context**
-- **Prompt or action**
-- **Code0 findings**
-- **Suggestions accepted**
-- **Suggestions rejected and reasoning**
-- **Independent verification**
-- **Final outcome**
-- **Related commit or evidence**
+The original notes describe the review actions without dates or verbatim prompts. The deployed cookie check and the two-member browser exercise remain open. See the [manual checklist](testing.md#remaining-checks).

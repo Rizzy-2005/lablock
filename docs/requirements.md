@@ -20,32 +20,32 @@ A student planning a machine learning experiment needs consecutive hours on a sh
 
 ## Target users and role permissions
 
-Students, researchers and engineers use the member role. Laboratory administrators manage inventory and operations. The matrix lists planned permissions without assuming role inheritance.
+Students, researchers and engineers use the member role. Laboratory administrators manage inventory and operations. The roles have separate permissions.
 
 | Action | Member | Administrator |
 | --- | --- | --- |
 | Log in and out | Yes | Yes |
 | Search catalogue and inspect availability | Yes | Yes |
-| Select and reserve slots | For self | Outside admin scope |
+| Select and reserve slots | For self | No |
 | View upcoming, active and historical bookings | Own | All resources and members |
-| Cancel | Own upcoming | Administrative need with recorded reason |
+| Cancel | Own upcoming | Upcoming with a recorded reason |
 | Release early | Own active | No |
 | Create or edit resources and specifications | No | Yes |
 | Enable maintenance or restore service | No | Yes |
 
-Public registration always creates a member. Registration and profile requests must never grant administrator privileges.
+Public registration always creates a member. Administrators are created with the [provisioning script](local-setup.md). Sessions expire eight hours after authentication.
 
-## Functional requirements and MVP scope
+## Implemented features
 
 - **FR-01** Registration, login and logout
 - **FR-02** Session-based authentication
 - **FR-03** Role-based authorisation
 - **FR-04** Resource creation and editing by administrators
 - **FR-05** Resource catalogue
-- **FR-06** Resource search and category filtering
+- **FR-06** Resource search by name or location and filtering by category and operational status
 - **FR-07** Resource details and technical specifications
 - **FR-08** Date-based availability
-- **FR-09** Interactive hourly time-slot selection
+- **FR-09** Interactive hourly slot selection and next available start for the selected duration
 - **FR-10** Conflict-free reservations
 - **FR-11** Cross-midnight reservations
 - **FR-12** Personal reservation management and history
@@ -84,7 +84,7 @@ Public registration always creates a member. Registration and profile requests m
 - Reservation start and end times must be validated by the backend.
 - The user selects a start date, start time and duration.
 - The backend calculates the authoritative end timestamp.
-- Scheduling policies should be centralised and configurable.
+- Scheduling rules are centralised in [the reservation policy](../server/src/config/booking.config.ts).
 - Reservation correctness must be maintained when multiple users submit simultaneous booking requests.
 
 Treat reservation intervals as half-open intervals [start, end)
@@ -128,7 +128,7 @@ Show **Cancelled** or **Released early** when the corresponding event exists. Ot
 
 - Applies to all resources.
 - Occurs daily between 8:00 AM and 10:00 AM.
-- Is enforced through configurable scheduling rules.
+- Is enforced by the reservation policy.
 - Does not require manual daily administrator intervention.
 
 ### Resource-specific maintenance
@@ -136,7 +136,7 @@ Show **Cancelled** or **Released early** when the corresponding event exists. Ot
 - Only administrators can change operational status.
 - Maintenance requires a non-empty reason.
 - Maintenance blocks new reservations.
-- Existing active or future reservations must be resolved before planned resource maintenance begins.
+- The change takes effect immediately. Active or upcoming reservations block it until they are resolved.
 - Entering maintenance must not silently delete or cancel existing reservations.
 - Restoring a resource to operational status makes it eligible for reservations subject to scheduling rules.
 
@@ -174,8 +174,8 @@ scheduling policies.
 - **NFR-06** Keep forms and slot selection usable on small and large screens, with labels, keyboard access, visible focus and text cues beyond colour.
 - **NFR-07** Show pending actions, prevent accidental repeat submissions and explain how to recover from stale availability.
 
-## Explicit MVP exclusions
+## Future enhancements
 
-Optional features require a later request and include check-in, alternative slot suggestions, resource archiving, basic utilisation analytics and an advanced administrator dashboard.
+Possible additions include check-in, suggestions across resources, resource archiving, utilisation analytics and an advanced administrator dashboard.
 
-Future enhancements include waitlists, no-show automation, email or in-app notifications, hardware monitoring, multiple organisations, recurring bookings and resource-specific operating schedules.
+Other possibilities include waitlists, no-show automation, email or in-app notifications, hardware monitoring, multiple organisations, recurring bookings and resource-specific operating schedules.
