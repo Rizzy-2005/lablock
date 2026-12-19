@@ -1,51 +1,119 @@
 # LabLock
 
-**Know what's available. Reserve what you need.**
+**[Open the live application](https://lablock.onrender.com/)** · [Screenshot gallery](docs/screenshots/README.md) · [Run locally](#run-locally) · [AI-assisted development](#ai-assisted-development)
 
-LabLock is a planned shared technical resource reservation and management platform for research laboratories, educational institutions and engineering workspaces.
+LabLock is a reservation system for shared GPU workstations and lab equipment. In our college research lab, finding a few consecutive hours on a GPU often meant asking around to see when someone’s experiment would finish. I built LabLock so we could see available hours, book them and give unused time back.
 
-**Status** — Authentication, the workspace overview, resource catalogue and administrator resource management are implemented. Reservations and scheduling remain planned.
+## Features
+
+- **Members** search equipment by name or location, compare specifications, book consecutive hours and view their history. They can cancel upcoming bookings or release active ones early.
+- **Administrators** add and edit equipment, manage maintenance, review all reservations and cancel upcoming bookings with a recorded reason.
+
+Bookings last **1–5 hours** and can start today or on any of the next six days. Overnight bookings are allowed. Daily maintenance blocks 08:00–10:00 IST.
+
+## Try a booking
+
+[![LabLock home page and entry point for member registration](docs/screenshots/lablock.webp)](https://lablock.onrender.com/)
+
+1. Select **Get started** and register a member account using sample data.
+2. Open **Resources**, choose an operational workstation and select **Tomorrow**.
+3. Choose a duration, select **Find next available slot** and confirm the booking.
+4. Open **My reservations** and cancel your upcoming booking to free the slot.
+
+[See the booking form and hourly schedule](docs/screenshots/README.md).
+
+## Technology and architecture
+
+Both npm workspaces use **TypeScript**. The **React.js** client uses Vite and Tailwind CSS. It calls an **Express.js** REST API running on **Node.js**. The API validates requests with Zod, checks sessions and permissions, and stores users, equipment and bookings in **MongoDB** through Mongoose.
+
+MongoDB also stores sessions. Unique indexes prevent overlapping bookings for a resource or a member. Booking and maintenance transactions update the same resource so conflicting changes cannot both succeed. On Render, Express serves the built client and API together.
+
+[Architecture and diagrams](docs/architecture.md) · [Requirements](docs/requirements.md) · [REST API](docs/api.md)
+
+## AI-assisted development
+
+I used the **Code0 extension for VS Code** for read-only reviews. It helped me trace requests across the application and spot cases where a successful response could hide a problem, such as a running server with no database connection. I used **Codex** to help implement changes and write tests. The table distinguishes my own checks from automated test results.
+
+| Development activity | How Code0 helped | Independent verification | Outcome |
+| --- | --- | --- | --- |
+| Requirements and architecture review | Flagged simultaneous bookings and the difference between an operational GPU and a free one. | I checked overlapping bookings, cancellations and maintenance against the intended rules. | Availability is calculated separately from equipment status. MongoDB enforces booking conflicts. |
+| Application execution flow and deployment review | Traced how Express could keep running after MongoDB failed to connect. | I checked local readiness with Atlas and saw HTTP 200. Automated tests simulated connection failure. | Production connects before listening and exits on initial failure. Development keeps health checks available. |
+| Authentication and session management review | Identified sessions that activity could extend and registration that could succeed before sign-in failed. | I compared idle and absolute expiry and reviewed duplicate registration risk. Tests simulated elapsed time and a failed session save. | Sessions expire after eight hours. If automatic sign-in fails, the account remains usable and the UI directs the member to login. |
+| Reservation concurrency and database consistency review | Examined how slot indexes, cancellations and maintenance transactions interact. | Automated tests raced requests and checked the stored bookings. A manual two-member check remains undocumented. | The design retains both indexes and the shared resource update. Tests confirm only one conflicting request succeeds. |
+
+[Read the Code0 activity log and implementation evidence](docs/code0-usage.md).
 
 ## Run locally
 
-Use Node.js 24 and run `npm ci` from the repository root. Copy `server/.env.example` to `server/.env` for a new installation. Keep existing local values when upgrading. Set `MONGODB_URI` to the intended application database and set `SESSION_SECRET` to a private random value. Generate one locally with `node -p "require('node:crypto').randomBytes(32).toString('base64')"`. Never commit the output. The server checks for at least 32 characters with 12 distinct characters. Keep the secret stable across restarts.
+### Prerequisites
 
-Run `npm run dev` and open http://localhost:5173. Vite proxies API calls to port 3000. Without MongoDB, development health diagnostics still work and authentication returns 503. Production requires MongoDB and HTTPS behind one trusted proxy. Set configuration through the hosting environment, build with `npm run build` and run `npm start`.
+Use Git, Node.js 24, npm and a MongoDB replica set with transaction support. For Atlas, allow your development IP and give a database user read/write access to a dedicated development database.
 
-## Create an administrator
+### Installation
 
-Supply `MONGODB_URI`, `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the script process through your environment or secret manager. Verify the database target first. The script does not load the server environment file. Use a new email address and a password of at least 12 characters within 72 UTF-8 bytes.
+```bash
+git clone https://github.com/Rizzy-2005/lablock.git
+cd lablock
+npm ci
+```
 
-Run `npm run create-admin -w server` from the repository root with development dependencies installed. Clear the temporary credentials afterwards. This command only creates a new account. An existing email causes a non-zero exit and leaves the account unchanged.
+### Environment configuration
 
-## Manage and seed resources
+Copy the template once. Skip this step if you already have `server/.env`.
 
-Members and administrators can browse `/resources` and open a resource for full specifications. Administrators can add, edit and change conditions at `/admin/resources`. Operational status describes equipment condition only. It does not indicate booking availability.
+**Windows PowerShell**
 
-To populate a demo database, provide `MONGODB_URI` for the intended database and `ADMIN_EMAIL` for an existing administrator there in the process environment. Verify the database target before running `npm run seed:resources` at the repository root with development dependencies installed. The script does not load `server/.env` or require an administrator password. It never runs at application startup.
+```powershell
+Copy-Item server/.env.example server/.env
+```
 
-The script attempts eight inserts, including one GPU workstation under maintenance. Fixed IDs and unique normalised names prevent duplicates. Reruns skip existing entries, including renamed examples. They never reset edits, delete resources or create accounts.
+**macOS or Linux**
 
-## Authentication and tests
+```bash
+cp server/.env.example server/.env
+```
 
-The API uses POST requests to `/api/v1/auth/register`, `/api/v1/auth/login` and `/api/v1/auth/logout`. Browser writes require a matching Origin and the custom header `X-LabLock: 1`. GET `/api/v1/auth/me` resolves the current account from an eight-hour session. Keep the Vite proxy's original Host header. Login and registration share a per-process limit of 15 attempts per IP every 15 minutes.
+Set `MONGODB_URI` in `server/.env` to your development database URI. Generate a private `SESSION_SECRET` with the command below and paste its output into the file. Keep the file out of Git.
 
-Run `npm test` for the server tests. Authentication tests launch an isolated MongoDB process on loopback. The test runner may download a MongoDB binary on first use. To use an existing executable instead, set `MONGOMS_SYSTEM_BINARY` to its absolute path. Tests never need Atlas credentials.
+```bash
+node -p "require('node:crypto').randomBytes(32).toString('base64')"
+```
 
-## Why LabLock?
+### Administrator and database seeding
 
-Students and researchers running machine learning experiments often coordinate access to scarce GPU workstations through messages. It can be hard to tell when a machine will be free, and two people can plan around the same time. Administrators also need a reliable way to communicate downtime.
+For an empty database, set `MONGODB_URI`, `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in a temporary shell. Use a new email and a password of at least 12 characters and at most 72 UTF-8 bytes. The scripts do not load `server/.env`. The [PowerShell and Bash examples](docs/local-setup.md) prompt for private values.
 
-The goals are to make availability visible, prevent conflicting bookings and put unused hours back into circulation.
+```bash
+npm run create-admin -w server
+npm run seed:resources
+```
 
-## Planned features
+The first command creates a local administrator. The second adds eight example resources. For an existing administrator, set only `MONGODB_URI` and `ADMIN_EMAIL` and run the seed command.
 
-- Members will be able to check daily availability alongside existing resource specifications.
-- Members will be able to reserve consecutive hourly slots across midnight, review history, cancel upcoming bookings and release active bookings early.
-- Administrators will be able to review bookings and record reasons for cancellations.
+### Application startup
 
-## Proposed architecture
+```bash
+npm run dev
+```
 
-Two npm workspaces will share one repository. A React, TypeScript, Vite and Tailwind CSS client will call a Node.js and Express REST API. The TypeScript backend will organise features in a modular monolith, validate input with Zod and use Mongoose to store data in MongoDB Atlas. One Render web service will serve the compiled client and API.
+Open [LabLock on localhost](http://localhost:5173). Register a separate member account to book equipment, or sign in with the administrator account to manage it. If sign-in fails, check [database readiness](http://127.0.0.1:3000/api/v1/health/ready).
 
-See the [requirements and acceptance criteria](docs/requirements.md) and [architecture proposal](docs/architecture.md).
+## Tests and build
+
+Run from the repository root. Tests use isolated MongoDB instances and may download a MongoDB binary on the first run.
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build
+```
+
+[Testing guide and results](docs/testing.md)
+
+For production, set `NODE_ENV=production`, `MONGODB_URI` and `SESSION_SECRET` on the host. Run `npm ci --include=dev`, `npm run build` and `npm start` behind an HTTPS proxy.
+
+## Known limitations
+
+LabLock tracks reservations without monitoring GPU processes or actual utilisation. Another member can take a displayed slot before confirmation. The administrator reservation list has no pagination.
