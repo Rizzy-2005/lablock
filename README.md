@@ -1,40 +1,61 @@
 # LabLock
 
-## [Try LabLock live on Render](https://lablock.onrender.com/)
+**Live deployment on Render** · [https://lablock.onrender.com/](https://lablock.onrender.com/)
 
-[Sign in](https://lablock.onrender.com/login) · [Create a member account](https://lablock.onrender.com/register) · [Screenshot gallery](docs/screenshots/README.md) · [Run locally](#run-locally)
+[Sign in](https://lablock.onrender.com/login) · [Create a member account](https://lablock.onrender.com/register) · [Screenshots](docs/screenshots/README.md) · [AI-assisted development](#ai-assisted-development) · [Run locally](#run-locally)
 
-LabLock is a reservation system for shared GPU workstations and lab equipment. In our college research lab, finding a few consecutive hours on a GPU often meant asking around to see when someone’s experiment would finish. I built LabLock so we could see available hours, book them and give unused time back.
+LabLock helps students and researchers reserve shared GPU workstations and lab equipment. In our college research lab, finding a few consecutive hours on a GPU often meant asking around to see when someone’s experiment would finish. I built LabLock so we could check availability, book time and give unused hours back.
 
-## Features
+## Features and functionality
 
-- **Members** search equipment by name or location, compare specifications, book consecutive hours and view their history. They can cancel upcoming bookings or release active ones early.
-- **Administrators** add and edit equipment, manage maintenance, review all reservations and cancel upcoming bookings with a recorded reason.
+### Members
 
-Bookings last **1–5 hours** and can start today or on any of the next six days. Overnight bookings are allowed. Daily maintenance blocks 08:00–10:00 IST.
+- **Find equipment.** Search by name or location, filter by category or condition and compare technical specifications.
+- **Check availability.** Pick a date and duration to see which start times fit, or jump to the next available slot.
+- **Reserve consecutive hours.** Book 1–5 hours starting today or on any of the next six days. Overnight bookings can cross midnight.
+- **Manage bookings.** View active, upcoming and past reservations. Cancel before a booking starts or release unused full hours if an experiment finishes early.
+
+### Administrators
+
+- **Manage the catalogue.** Add equipment and update its location, description and specifications.
+- **Coordinate maintenance.** Record why a resource is offline and restore it when ready. Active or upcoming bookings block the switch to maintenance.
+- **Review reservations.** Filter all bookings by resource, date or status. Cancelling an upcoming booking requires a reason.
+
+## Technology and architecture
+
+```mermaid
+flowchart LR
+  Client["React.js in the browser"]
+  subgraph Render["Render web service"]
+    Server["Node.js and Express.js"]
+    Assets["React build"]
+    API["REST API"]
+    Server --> Assets
+    Server --> API
+  end
+  Client -->|HTTPS| Server
+  API -->|Mongoose| DB[("MongoDB")]
+  API -->|Session store| DB
+```
+
+The client and server use **TypeScript**. A single Express application hosts the React client and the REST API. The frontend uses Vite and Tailwind CSS. The server checks sessions and permissions, validates requests with Zod and applies booking rules in Indian Standard Time (IST).
+
+MongoDB prevents overlapping bookings for both equipment and members. Booking and maintenance transactions update the same resource, so a workstation cannot go offline while a conflicting booking succeeds.
+
+[Architecture and data model](docs/architecture.md) · [Booking rules](docs/requirements.md#booking-rules) · [REST API](docs/api.md)
 
 ## Try a booking on the live site
 
-For the assessment, use the student or administrator login from the separate demo access sheet. The student account can book equipment. The administrator account opens **Manage resources** and **All reservations**.
-
-1. [Sign in as a member](https://lablock.onrender.com/login) or [register](https://lablock.onrender.com/register) with sample data. No local setup is needed.
+1. [Register a member account](https://lablock.onrender.com/register) with sample data or [sign in](https://lablock.onrender.com/login) as a student. No local setup is needed.
 2. Open **Resources**, choose an operational workstation and select **Tomorrow**.
-3. Choose a duration, select **Find next available slot** and check the end time before confirming.
+3. Choose a duration, select **Find next available slot** and check the end time before confirming. Daily maintenance blocks 08:00–10:00 IST.
 4. Open **My reservations** and cancel your test booking so someone else can use the slot.
 
 [![Three consecutive hours selected on CAD Workstation 01 with a reservation summary](docs/screenshots/booking-summary.png)](https://lablock.onrender.com/)
 
 The highlighted hours run from 13:00 to 16:00 IST. The summary on the right shows the full booking before confirmation.
 
-[View the member and administrator screenshot walkthrough](docs/screenshots/README.md) · [Read about AI-assisted development](#ai-assisted-development)
-
-## Technology and architecture
-
-Both npm workspaces use **TypeScript**. The **React.js** client uses Vite and Tailwind CSS. It calls an **Express.js** REST API running on **Node.js**. The API validates requests with Zod, checks sessions and permissions, and stores users, equipment and bookings in **MongoDB** through Mongoose.
-
-MongoDB also stores sessions. Unique indexes prevent overlapping bookings for a resource or a member. Booking and maintenance transactions update the same resource so conflicting changes cannot both succeed. On Render, Express serves the built client and API together.
-
-[Architecture and diagrams](docs/architecture.md) · [Requirements](docs/requirements.md) · [REST API](docs/api.md)
+[View the screenshot gallery](docs/screenshots/README.md) to see both roles. For a live administrator walkthrough, use the separately shared assessment login to open **Manage resources** and **All reservations**.
 
 ## AI-assisted development
 
@@ -124,7 +145,8 @@ For production, set `NODE_ENV=production`, `MONGODB_URI` and `SESSION_SECRET` on
 
 - Bookings start on the hour and use fixed one-hour slots. A 30-minute booking or a 10:30 start is unavailable. Back-to-back bookings are allowed.
 - LabLock records reserved time. It cannot tell whether someone arrived or used the GPU, so a no-show can leave a workstation reserved but idle.
-- Availability can change before confirmation. Administrators also see all matching reservations on one page.
+- Another member can reserve a displayed slot before you confirm it.
+- The administrator reservation list has no pagination.
 
 ## Future work
 
